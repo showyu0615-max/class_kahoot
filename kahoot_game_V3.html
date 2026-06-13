@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大學生社群微成癮測試 - 集體焦慮沉沒船</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 輕量級 QR Code 產生器 JS 庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at center, #111026, #05040d);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .kahoot-btn-red {
+            background-color: #e21b3c;
+            box-shadow: 0 6px 0 #b0102a;
+        }
+        .kahoot-btn-red:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b0102a;
+        }
+        .kahoot-btn-blue {
+            background-color: #1368ce;
+            box-shadow: 0 6px 0 #09428b;
+        }
+        .kahoot-btn-blue:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #09428b;
+        }
+        .float-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(0.5deg); }
+        }
+    </style>
+    <!-- 全域定義圖片載入失敗處理函式 -->
+    <script>
+        window.handleImageError = function(imgElement) {
+            imgElement.style.display = 'none';
+            const parent = imgElement.parentElement;
+            
+            const existingFallbacks = parent.querySelectorAll('.img-fallback-div');
+            existingFallbacks.forEach(function(el) { el.remove(); });
+
+            const iconMarkup = `
+                <div class="flex flex-col items-center justify-center p-6 text-center space-y-4">
+                    <div class="text-6xl animate-pulse">🖼️</div>
+                    <div class="text-xs text-gray-400 max-w-xs">圖片正在由船長投影展示...</div>
+                </div>
+            `;
+            const div = document.createElement('div');
+            div.className = "w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-900/40 to-pink-900/30 img-fallback-div";
+            div.innerHTML = iconMarkup;
+            parent.appendChild(div);
+        }
+    </script>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 頂部導覽列 -->
+    <header class="p-4 flex justify-between items-center z-10 w-full max-w-6xl mx-auto border-b border-white/5">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="window.location.reload()">
+            <span class="text-2xl font-black bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">Kahoot! 2.0 問卷版</span>
+            <span class="text-xs bg-indigo-900 border border-indigo-700 text-indigo-300 px-2.5 py-0.5 rounded-full">高承載 150+ 人聯網</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <div id="connection-status" class="flex items-center gap-2 bg-yellow-500/20 border border-yellow-500/50 text-yellow-400 text-xs px-3 py-1 rounded-full">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> 正在初始化雲端...
+            </div>
+        </div>
+    </header>
+
+    <!-- 主遊戲容器 -->
+    <main class="flex-grow flex items-center justify-center p-4 max-w-6xl mx-auto w-full relative">
+
+        <!-- ==================== 0. 角色選擇畫面 ==================== -->
+        <section id="screen-setup" class="w-full max-w-2xl text-center space-y-8 py-8">
+            <div class="float-animation space-y-3">
+                <div class="inline-block p-3 bg-indigo-500/10 rounded-3xl border border-indigo-500/30 mb-2">
+                    <span class="text-5xl">⛵️</span>
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+                    大學生社群微成癮測試<br>
+                    <span class="bg-gradient-to-r from-red-400 via-pink-500 to-indigo-400 bg-clip-text text-transparent">
+                        集體焦慮沉沒船
+                    </span>
+                </h1>
+                <p class="text-gray-400 max-w-lg mx-auto text-sm sm:text-base">
+                    回歸極簡數據收集。講師點擊「開啟投影螢幕」，學生掃描加入！
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-xl mx-auto">
+                <!-- 建立遊戲 (講師) -->
+                <button onclick="setupRole('host')" id="btn-host-role" disabled class="bg-gradient-to-br from-indigo-950/80 to-purple-900/60 hover:from-indigo-900 hover:to-purple-800 border border-indigo-500/30 p-8 rounded-2xl text-center space-y-4 hover:shadow-2xl transition transform hover:-translate-y-1 active:scale-95 text-white opacity-50 cursor-not-allowed">
+                    <div class="text-4xl">👨‍🏫</div>
+                    <h3 class="text-xl font-bold">我是講師 / 前賢</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">在大螢幕上投影問卷題目、實時答卷統計，以及最終成癮常態分佈圖！</p>
+                    <div class="inline-block bg-indigo-500/20 text-indigo-300 text-xs px-3 py-1 rounded-full font-bold">
+                        開啟大螢幕投影 (Host)
+                    </div>
+                </button>
+
+                <!-- 加入遊戲 (學生) -->
+                <button onclick="setupRole('player')" id="btn-player-role" disabled class="bg-gradient-to-br from-pink-950/80 to-rose-900/60 hover:from-pink-900 hover:to-rose-800 border border-pink-500/30 p-8 rounded-2xl text-center space-y-4 hover:shadow-2xl transition transform hover:-translate-y-1 active:scale-95 text-white opacity-50 cursor-not-allowed">
+                    <div class="text-4xl">📱</div>
+                    <h3 class="text-xl font-bold">我是學生 / 聽眾</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">輸入 PIN 碼或掃描條碼加入。手機化身極簡「是/否」答題卡！</p>
+                    <div class="inline-block bg-pink-500/20 text-pink-300 text-xs px-3 py-1 rounded-full font-bold">
+                        加入答卷 (Player)
+                    </div>
+                </button>
+            </div>
+
+            <!-- 免連線單機測試安全通道 -->
+            <div class="pt-4 border-t border-white/5 max-w-sm mx-auto">
+                <button onclick="startSoloMode()" class="w-full py-3 bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/50 rounded-xl text-emerald-300 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> 🎯 進入免連線單機模擬演示模式
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 1. 講師：大廳畫面 (HOST LOBBY) ==================== -->
+        <section id="screen-host-lobby" class="hidden w-full text-center space-y-8 py-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- 投影導引區 -->
+                <div class="lg:col-span-6 bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4 text-left flex flex-col justify-center">
+                    <span class="text-xs uppercase tracking-wider text-pink-400 font-bold">課堂投影螢幕</span>
+                    <h2 class="text-3xl md:text-4xl font-black leading-tight">請拿出手機<br>掃描右側或輸入網址！</h2>
+                    <p class="text-gray-300 text-sm">與身旁的同學一起坐上「焦慮沉沒船」。準備好面對演算法對我們的生活綁架了嗎？</p>
+                </div>
+                
+                <!-- PIN碼展示區 -->
+                <div class="lg:col-span-3 bg-gradient-to-br from-indigo-900 to-indigo-950 border border-indigo-700/50 p-6 rounded-2xl shadow-2xl flex flex-col justify-center items-center text-center text-white">
+                    <span class="text-xs font-bold uppercase tracking-widest opacity-80">GAME PIN 碼</span>
+                    <div id="lobby-pin" class="text-5xl font-black tracking-widest my-3 text-yellow-300 animate-pulse">----</div>
+                    <span class="text-[11px] opacity-90 block">手動輸入代碼即可登船</span>
+                </div>
+
+                <!-- 實時動態 QR Code 顯示區 -->
+                <div class="lg:col-span-3 bg-white p-5 rounded-2xl shadow-2xl flex flex-col justify-center items-center text-center transition hover:scale-[1.02] duration-300 text-indigo-950">
+                    <canvas id="lobby-qr" class="w-32 h-32 md:w-36 md:h-36 mx-auto"></canvas>
+                    <span class="text-[11px] font-black mt-2 flex items-center justify-center gap-1 text-indigo-950">
+                        <i class="fa-solid fa-qrcode text-pink-600 animate-bounce"></i> 掃描免輸入 PIN 直接加入
+                    </span>
+                    
+                    <!-- 手動校正設定抽屜 (點擊開啟) -->
+                    <div class="mt-3 w-full border-t border-gray-200 pt-2 text-left">
+                        <details class="group">
+                            <summary class="text-[10px] text-gray-500 cursor-pointer hover:text-indigo-900 select-none flex items-center justify-between font-bold">
+                                <span>⚙️ 手機連不上？按此設定</span>
+                                <i class="fa-solid fa-chevron-down transition-transform group-open:rotate-180 text-[8px]"></i>
+                            </summary>
+                            <div class="mt-2 space-y-1">
+                                <input type="text" id="host-override-url" oninput="regenerateQrCode()" placeholder="https://your-domain.com/kahoot_game.html" class="w-full text-[10px] text-gray-800 border border-gray-300 rounded px-1.5 py-1 focus:outline-none focus:border-indigo-600">
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 在線船員 -->
+            <div class="bg-black/40 border border-white/5 rounded-2xl p-6 min-h-[250px] flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center border-b border-white/10 pb-3 mb-4 gap-2">
+                        <h3 class="font-bold text-lg flex items-center gap-2 text-yellow-400">
+                            <i class="fa-solid fa-users"></i> 已登船的學員 (<span id="lobby-count">0</span> 人)
+                        </h3>
+                        <!-- 講師超級密技：一鍵秒速模擬 150 人，方便單人彩排展示 -->
+                        <button onclick="hostGenerateMockPlayers(150)" class="px-4 py-2 bg-pink-500/20 hover:bg-pink-500/40 border border-pink-500/50 text-pink-300 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-robot animate-pulse"></i> 📊 模擬 150 位學生加入（方便彩排演示）
+                        </button>
+                    </div>
+                    <div id="lobby-players-list" class="flex flex-wrap gap-2.5 justify-center max-h-[160px] overflow-y-auto p-2">
+                        <p class="text-gray-500 text-sm italic" id="lobby-empty-hint">等待船員掃描 QR Code 或輸入 PIN 碼...</p>
+                    </div>
+                </div>
+
+                <div class="pt-6">
+                    <button onclick="hostStartGame()" class="px-12 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-black text-xl rounded-xl shadow-lg transform active:scale-95 transition-all flex items-center gap-2 mx-auto">
+                        <i class="fa-solid fa-ship"></i> 船長啟航！開始收集數據
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 學生：加入大廳 (PLAYER JOIN) ==================== -->
+        <section id="screen-player-join" class="hidden w-full max-w-md mx-auto space-y-6">
+            <div class="text-center space-y-2">
+                <span class="text-4xl">📱</span>
+                <h2 class="text-2xl font-black">登入焦慮沉沒船</h2>
+                <p class="text-xs text-gray-400">請確認 PIN 碼，並填寫您的暱稱或代號</p>
+            </div>
+
+            <div class="bg-white/5 border border-white/10 backdrop-blur-md p-6 rounded-2xl space-y-4 shadow-2xl">
+                <div>
+                    <label class="block text-left text-xs font-semibold uppercase tracking-wider text-pink-400 mb-2">課堂 PIN 碼</label>
+                    <input type="tel" id="join-pin" placeholder="例如：1234" class="w-full bg-black/40 border border-indigo-500/30 rounded-xl px-4 py-3 text-white text-center text-2xl tracking-widest focus:outline-none focus:border-pink-500 transition-all font-bold">
+                    <span id="auto-filled-hint" class="hidden text-[10px] text-green-400 text-left mt-1 block"><i class="fa-solid fa-circle-check"></i> 掃碼成功！PIN 碼已自動為您載入</span>
+                </div>
+                <div>
+                    <label class="block text-left text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">暱稱 / 代號</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="join-nickname" placeholder="請輸入暱稱" maxlength="8" class="flex-grow bg-black/40 border border-indigo-500/30 rounded-xl px-4 py-3 text-white text-center text-lg focus:outline-none focus:border-pink-500 transition-all font-bold">
+                        <button onclick="playerGenerateRandomNickname()" title="隨機暱稱" class="px-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl text-yellow-400 text-lg transition-all transform active:scale-90">
+                            🎲
+                        </button>
+                    </div>
+                </div>
+                <button onclick="playerJoinLobby()" class="w-full py-4 rounded-xl text-lg font-black bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 shadow-lg transform active:scale-95 transition-all text-white">
+                    一鍵登船！
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 學生：在 lobby 內等待 (PLAYER WAITING LOBBY) ==================== -->
+        <section id="screen-player-waiting" class="hidden w-full max-w-md mx-auto text-center space-y-6 py-12">
+            <div class="inline-block p-4 bg-green-500/10 rounded-full border border-green-500/30 text-green-400 text-4xl animate-bounce">
+                🚢
+            </div>
+            <div class="space-y-2">
+                <h2 class="text-2xl font-black text-green-400">您已成功加入答卷！</h2>
+                <p class="text-gray-300">暱稱：<span id="wait-my-name" class="font-bold text-yellow-400">...</span></p>
+                <p class="text-xs text-gray-500">大螢幕同步中，請等待講師啟動問卷...</p>
+            </div>
+        </section>
+
+        <!-- ==================== 4. 講師：大螢幕播題畫面 (HOST QUIZ) ==================== -->
+        <section id="screen-host-quiz" class="hidden w-full flex flex-col justify-between min-h-[75vh] space-y-4">
+            <div class="flex justify-between items-center">
+                <div class="bg-indigo-900/50 border border-indigo-700/50 px-4 py-1.5 rounded-full text-xs font-bold text-indigo-300">
+                    <span id="host-quiz-phase">階段一：手機運用狀況</span>
+                </div>
+                <div class="text-sm font-bold text-gray-400">
+                    問題 <span id="host-quiz-num" class="text-pink-400 text-lg">1</span> / 10
+                </div>
+            </div>
+
+            <div class="text-center space-y-2">
+                <h2 id="host-quiz-question" class="text-xl sm:text-2xl md:text-3xl font-black leading-snug px-2 text-white">
+                    講師投影播題中...
+                </h2>
+            </div>
+
+            <!-- 中央插圖與進度統計 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center my-4">
+                <!-- 左側：收集答卷計數 -->
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center space-y-3">
+                    <span class="text-xs text-gray-400 font-bold uppercase tracking-wider block">已收回問卷數</span>
+                    <div class="text-6xl font-black text-yellow-400 animate-pulse">
+                        <span id="host-answered-count">0</span> <span class="text-lg text-white">/ <span id="host-total-players">0</span></span>
+                    </div>
+                    <span class="text-[11px] text-gray-400 block">學生端手機同步接收中...</span>
+                </div>
+
+                <!-- 中間：經典大圖插圖 -->
+                <div class="relative flex justify-center items-center bg-black/40 border border-white/10 rounded-2xl overflow-hidden h-64 shadow-inner">
+                    <img id="host-quiz-image" src="" alt="題目插圖" class="max-h-full max-w-full object-contain p-2" onerror="window.handleImageError(this)">
+                    <div id="host-image-loader" class="absolute inset-0 flex items-center justify-center bg-indigo-950/80">
+                        <div class="flex flex-col items-center gap-3">
+                            <i class="fa-solid fa-spinner fa-spin text-3xl text-pink-500"></i>
+                            <span class="text-xs text-gray-400">正在加載投影插圖...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：直接公佈控制 -->
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center space-y-4">
+                    <span class="text-xs text-gray-400 font-bold uppercase block">本題進度控制</span>
+                    <button onclick="hostRevealAnswer()" class="w-full py-4 bg-gradient-to-r from-pink-600 to-red-600 hover:from-pink-500 hover:to-red-500 text-white font-black text-sm rounded-xl shadow transition transform active:scale-95">
+                        <i class="fa-solid fa-chart-bar"></i> 直接公佈本題統計
+                    </button>
+                    <p class="text-[10px] text-gray-500">您不需等待所有人答完，隨時可切換到下一頁公佈答案。</p>
+                </div>
+            </div>
+
+            <!-- 兩色色帶 -->
+            <div class="grid grid-cols-2 gap-4 w-full text-center">
+                <div class="bg-red-600/20 border border-red-500/30 rounded-xl py-3 text-red-300 font-bold text-sm">🔴 是 (True)</div>
+                <div class="bg-blue-600/20 border border-blue-500/30 rounded-xl py-3 text-blue-300 font-bold text-sm">🔵 否 (False)</div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. 學生：手機答題搶答器 (PLAYER QUIZ) ==================== -->
+        <section id="screen-player-quiz" class="hidden w-full max-w-md mx-auto flex flex-col justify-between min-h-[60vh] space-y-6">
+            <div class="text-center space-y-1">
+                <div class="text-xs text-indigo-400 font-bold" id="player-quiz-phase">題號載入中...</div>
+                <h2 class="text-xl font-black text-white" id="player-quiz-question">準備作答！請看大螢幕讀題！</h2>
+            </div>
+
+            <!-- 學生答題極簡大按鈕 -->
+            <div class="grid grid-cols-1 gap-4 w-full" id="player-ans-container">
+                <!-- True -->
+                <button onclick="playerSubmitAnswer(true)" class="kahoot-btn-red text-white py-10 px-6 rounded-2xl flex items-center justify-between transition-all transform hover:scale-[1.01] focus:outline-none">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white text-red-600 rounded-xl flex items-center justify-center font-black text-2xl shadow-md">
+                            ▲
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xs block opacity-85">是的！這符合我</span>
+                            <span class="text-2xl font-black tracking-wide">是 (True)</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- False -->
+                <button onclick="playerSubmitAnswer(false)" class="kahoot-btn-blue text-white py-10 px-6 rounded-2xl flex items-center justify-between transition-all transform hover:scale-[1.01] focus:outline-none">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white text-blue-600 rounded-xl flex items-center justify-center font-black text-2xl shadow-md">
+                            ◆
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xs block opacity-85">不，這不像我</span>
+                            <span class="text-2xl font-black tracking-wide">否 (False)</span>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- 鎖定狀態 -->
+            <div id="player-locked-hint" class="hidden text-center space-y-4 py-12">
+                <div class="text-5xl animate-bounce">⚡️</div>
+                <h3 class="text-xl font-black text-green-400">已送出作答！</h3>
+                <p class="text-xs text-gray-400">請看向大螢幕，講師即將公佈統計結果...</p>
+            </div>
+        </section>
+
+        <!-- ==================== 6. 講師：投影公布統計與解析 (HOST FEEDBACK) ==================== -->
+        <section id="screen-host-feedback" class="hidden w-full max-w-4xl mx-auto bg-white/5 border border-white/10 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden">
+            <div class="text-center space-y-2">
+                <div class="inline-block px-4 py-1.5 bg-yellow-500/20 text-yellow-400 rounded-full text-xs font-black tracking-widest uppercase">
+                    認清真實
+                </div>
+                <h3 id="host-feedback-q-title" class="text-xl sm:text-2xl font-black">
+                    Q1. 只是想看個時間，結果解鎖手機滑了半小時，最後還是不知道現在幾點？
+                </h3>
+            </div>
+
+            <!-- 即時統計 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- 統計條 (佔 7 欄) -->
+                <div class="md:col-span-7 space-y-4">
+                    <div class="text-xs font-semibold text-gray-400">本題現場數據統計：</div>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-red-400 font-bold">是 (True)</span>
+                                <span id="host-stat-true-percent" class="font-bold">0% (0 人)</span>
+                            </div>
+                            <div class="w-full bg-white/10 h-6 rounded-full overflow-hidden">
+                                <div id="host-stat-true-bar" class="bg-gradient-to-r from-red-500 to-pink-500 h-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-blue-400 font-bold">否 (False)</span>
+                                <span id="host-stat-false-percent" class="font-bold">0% (0 人)</span>
+                            </div>
+                            <div class="w-full bg-white/10 h-6 rounded-full overflow-hidden">
+                                <div id="host-stat-false-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 剖析區 (佔 5 欄) -->
+                <div class="md:col-span-5 bg-black/40 border border-white/5 p-5 rounded-xl space-y-3 h-full flex flex-col justify-center">
+                    <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+                        <i class="fa-solid fa-brain"></i>
+                        <span>前賢、講師剖析：</span>
+                    </div>
+                    <p id="host-feedback-desc" class="text-gray-200 leading-relaxed text-xs sm:text-sm">
+                        剖析文字載入中...
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="hostNextQuestion()" id="host-feedback-next-btn" class="w-full py-4 rounded-xl text-lg font-black bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 transition shadow-lg transform active:scale-[0.98] flex items-center justify-center gap-2 text-white">
+                切換至下一個問題 <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </section>
+
+        <!-- ==================== 7. 學生：手機反饋畫面 (PLAYER FEEDBACK) ==================== -->
+        <section id="screen-player-feedback" class="hidden w-full max-w-md mx-auto text-center space-y-6">
+            <div id="player-feedback-badge" class="inline-block p-4 rounded-full text-5xl">
+                👌
+            </div>
+            <div class="space-y-2">
+                <h2 class="text-2xl font-black" id="player-feedback-title">您已完成作答！</h2>
+                <p class="text-gray-300 text-sm">已在系統中累計登錄。請關注教室大螢幕！</p>
+            </div>
+            <p class="text-xs text-gray-500 animate-pulse">請關注大螢幕，講師即將切換到下一題。</p>
+        </section>
+
+        <!-- ==================== 10. 講師：大螢幕終極成癮直方分佈圖 (HOST FINAL) ==================== -->
+        <section id="screen-host-final" class="hidden w-full max-w-4xl mx-auto space-y-6 py-4">
+            <div class="bg-gradient-to-b from-indigo-950/80 to-black/80 border border-indigo-500/30 p-6 rounded-3xl text-center space-y-4 shadow-2xl relative overflow-hidden">
+                <div class="space-y-1">
+                    <span class="text-4xl">📊</span>
+                    <h2 class="text-3xl font-black">現場 150+ 課堂成癮症狀分佈統計</h2>
+                    <p class="text-xs text-indigo-400 tracking-wider">KAHOOT! 2.0 MULTI-PLAYER DISTRIBUTION GRAPH</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto text-center">
+                    <div class="bg-white/5 p-3 rounded-xl border border-white/10">
+                        <span class="text-xs text-gray-400">實時參與總人數</span>
+                        <div id="host-final-total-count" class="text-2xl font-black text-pink-500">0</div>
+                    </div>
+                    <div class="bg-white/5 p-3 rounded-xl border border-white/10">
+                        <span class="text-xs text-gray-400">平均微成癮指標 (True率)</span>
+                        <div id="host-final-avg-true" class="text-2xl font-black text-yellow-500">83%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 成癮常態分佈直方圖 -->
+            <div class="bg-white/5 border border-white/10 p-6 rounded-2xl space-y-4 shadow-xl">
+                <h3 class="font-black text-lg text-yellow-400 text-center flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-chart-simple"></i> 全班微成癮常態分佈直方圖 (答「是」的題數佔比)
+                </h3>
+                <div id="host-final-distribution" class="space-y-2">
+                    <!-- 動態注入分佈條：10 個是、9 個是... 0 個是 -->
+                </div>
+            </div>
+
+            <div class="text-center space-y-4">
+                <p class="text-indigo-300 font-semibold italic text-base px-4 max-w-2xl mx-auto">
+                    講師總結：「看來大家都坐在同一艘『焦慮沉沒船』上。今天這堂課，我們不談說教，我們來聊聊怎麼把自己的靈魂從手機裡贖回來。」
+                </p>
+                <button onclick="window.location.reload()" class="px-8 py-3.5 rounded-xl font-black bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 transition-all text-sm shadow-lg text-white">
+                    重新開始一輪新數據統計
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 11. 學生：手機個人終極診斷報告 (PLAYER FINAL) ==================== -->
+        <section id="screen-player-final" class="hidden w-full max-w-2xl mx-auto space-y-6">
+            <div class="bg-gradient-to-b from-pink-950/40 to-black/80 border border-pink-500/30 p-6 rounded-2xl text-center space-y-4 shadow-2xl">
+                <span class="text-4xl">⛵️</span>
+                <h2 class="text-2xl font-black">您的焦慮沉沒船診斷書</h2>
+                
+                <div class="inline-block bg-white/5 border border-white/10 px-5 py-3 rounded-xl my-2">
+                    <span class="text-xs text-gray-400 block">社群成癮 True 比率</span>
+                    <span id="player-final-ratio" class="text-4xl font-black text-pink-500">0/10</span>
+                </div>
+
+                <h3 id="player-final-title" class="text-xl font-black text-yellow-400">重度社群焦慮副船長</h3>
+                <p id="player-final-desc" class="text-gray-300 text-xs leading-relaxed max-w-md mx-auto">
+                    診斷載入中...
+                </p>
+            </div>
+
+            <!-- 手機靈魂贖回指南 -->
+            <div class="bg-white/5 border border-white/10 p-5 rounded-xl space-y-3">
+                <h4 class="font-bold text-sm text-green-400 flex items-center gap-2">
+                    <i class="fa-solid fa-kit-medical"></i> 講師親傳：手機靈魂贖回指南
+                </h4>
+                <ul class="space-y-2 text-xs text-gray-300">
+                    <li><strong>1. 開啟「黑白螢幕」：</strong>在手機設定中調整為灰階模式，瞬間降低短影音與社群對大腦的多巴胺誘惑。</li>
+                    <li><strong>2. 定時「肌肉記憶」阻斷器：</strong>把常用 App 移出首頁，放進資料夾的最深處。</li>
+                    <li><strong>3. 早上盲摸阻斷：</strong>鬧鐘放遠一點，強迫自己必須「下床」才能關掉，杜絕躺著滑手機到遲到。</li>
+                </ul>
+            </div>
+
+            <!-- 重新開始按鈕 -->
+            <div class="flex gap-4">
+                <button onclick="shareResult()" class="flex-1 py-4 rounded-xl text-sm font-black bg-white/10 hover:bg-white/20 transition-all text-white flex items-center justify-center gap-2 border border-white/10">
+                    <i class="fa-solid fa-share-nodes"></i> 複製診斷書
+                </button>
+                <button onclick="window.location.reload()" class="flex-1 py-4 rounded-xl text-sm font-black bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 transition-all text-white flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-rotate-left"></i> 重新開始
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 底部資訊 -->
+    <footer class="p-4 text-center text-xs text-gray-500 border-t border-white/5 max-w-6xl mx-auto w-full flex flex-col sm:flex-row justify-between items-center gap-2">
+        <span>© 2026 Kahoot! 2.0 大學生社群微成癮問卷版 - 實時百人同步高承載系統</span>
+        <div class="flex gap-4">
+            <span class="text-indigo-400">#常態數據分佈</span>
+            <span class="text-pink-400">#焦慮沉沒船</span>
+        </div>
+    </footer>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, updateDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // 預設隨機暱稱庫
+        const randomNicknames = [
+            "Threads廢文大師", "凌晨三點不睡的貓", "明天報告要交的拖延症",
+            "容貌焦慮小仙女", "脆(Threads)上常駐居民", "短影音精神時光屋受害者",
+            "肌肉記憶點IG狂人", "數位排毒兩天宣告失敗者", "只想看時間結果遲到大學生",
+            "焦慮沉沒船大副", "期末火燒屁股還在刷Reels", "演算法的多巴胺俘虜",
+            "脆上廢文課代表", "滑短影音到失眠的夜貓", "焦慮性拖延症末期", "濾鏡背後的真實靈魂"
+        ];
+
+        // 10 題完整題目數據
+        const questions = [
+            {
+                id: 1,
+                phase: "階段一：手機運用狀況（溫水煮青蛙的日常）",
+                title: "Q1. 只是想看個時間，結果解鎖手機滑了半小時，最後還是不知道現在幾點？",
+                image: "http://googleusercontent.com/image_generation_content/0",
+                desc: "解鎖手機後的「無意識滑手機」初階症狀。你的大腦本能已被即時反饋機制綁架啦！"
+            },
+            {
+                id: 2,
+                phase: "階段一：手機運用狀況（溫水煮青蛙的日常）",
+                title: "Q2. 剛關掉 Threads 或 Instagram，下一秒手指竟然像有肌肉記憶一樣，又自動點開同一個 App？",
+                image: "http://googleusercontent.com/image_generation_content/1",
+                desc: "恭喜你！這叫「強迫性自動化行為（Compulsive action）」，你的手指現在比你的理智還誠實！"
+            },
+            {
+                id: 3,
+                phase: "階段一：手機運用狀況（溫水煮青蛙的日常）",
+                title: "Q3. 早上眼睛還沒睜開，手就已經在床頭盲摸手機，打算「只看一下下」卻直接躺到快遲到？",
+                image: "http://googleusercontent.com/image_generation_content/2",
+                desc: "早晨醒來強烈的多巴胺衝動，床頭盲摸手機是宿舍或租屋處極度真實的「科技起床儀式」。"
+            },
+            {
+                id: 4,
+                phase: "階段一：手機運用狀況（溫水煮青蛙的日常）",
+                title: "Q4. 明明只是想「看一小段」短影音，結果一抬頭發現窗外竟然天黑了（或天亮了）？！",
+                image: "http://googleusercontent.com/image_generation_content/3",
+                desc: "短影音正是大腦的「精神時光屋」。高密度的快速多巴胺釋放，會徹底干擾你對時間流逝的感知能力。"
+            },
+            {
+                id: 5,
+                phase: "階段二：對社群媒體的感受（完美濾鏡下的對比焦慮）",
+                title: "Q5. 刷 Reels 或 TikTok 時，上一秒還在為悲傷故事流淚，下一秒就被迷因逗笑，覺得自己像個情緒瘋子？",
+                image: "http://googleusercontent.com/image_generation_content/4",
+                desc: "高頻率、碎片化的情緒刺激正在快速撕裂我們的情緒感知，讓人在不知不覺中情緒麻木、過度飽和。"
+            },
+            {
+                id: 6,
+                phase: "階段二：對社群媒體的感受（完美濾鏡下的對比焦慮）",
+                title: "Q6. 看到脆（Threads）上每個人都在過精采生活、朋友在 IG 發出國或吃大餐的動態，會突然覺得自己活得很廢、很邊緣？",
+                image: "http://googleusercontent.com/image_generation_content/5",
+                desc: "經典的「社群 FOMO（錯失恐懼症）」。我們常拿自己最日常、最平淡的生活，去跟別人精挑選的完美片段作比較，產生自卑惡性循環。"
+            },
+            {
+                id: 7,
+                phase: "階段二：對社群媒體的感受（完美濾鏡下的對比焦慮）",
+                title: "Q7. 看到網紅或網美毫無瑕疵的精緻照片，低頭看自己卻越看越不順眼，甚至產生严重的容貌焦慮？",
+                image: "http://googleusercontent.com/image_generation_content/6",
+                desc: "社群媒體的「過度完美化」正扭曲著我們對真實世界的認知。要知道，濾鏡後的精緻，多數都不是生活真正的常態。"
+            },
+            {
+                id: 8,
+                phase: "階段三：行為與心理的變化（焦慮與憂鬱的警訊）",
+                title: "Q8. 明明教授交代了報告、明天要考試，但心裡越焦慮，手就抓得越緊，非要滑完所有 App 才肯（痛苦地）開工？",
+                image: "http://googleusercontent.com/image_generation_content/7",
+                desc: "「焦慮性拖延」！越焦慮越需要用滑手機來逃避，但逃避卻帶來更大的焦慮，最後痛苦地熬夜趕工。"
+            },
+            {
+                id: 9,
+                phase: "階段三：行為與心理的變化（焦慮與憂鬱的警訊）",
+                title: "Q9. 躺在床上準備睡覺，心裡想著『滑完這條就睡』，結果一路滑到失眠，隔天醒來心情差到像被卡車輾過？",
+                image: "http://googleusercontent.com/image_generation_content/8",
+                desc: "手機藍光與永無止境的資訊刺激直接延後了褪黑激素分泌，導致生理失眠，更干擾隔天的心理情緒穩定性。"
+            },
+            {
+                id: 10,
+                phase: "階段三：行為與心理的變化（焦慮與憂鬱的警訊）",
+                title: "Q10. 曾經下定決心要「數位排毒」刪掉 App，結果撐不到兩天又默默載回來，覺得自己意志力超薄弱？",
+                image: "http://googleusercontent.com/image_generation_content/9",
+                desc: "這不是單純的意志力薄弱！社群 App 的設計邏輯就是以成癮為目標。承認自己被控制，正是你奪回主控權的第一步！"
+            }
+        ];
+
+        // Global Variables with safety fallback
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let firebaseConfig = null;
+        let firebaseAvailable = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+                firebaseAvailable = true;
+            }
+        } catch (e) {
+            console.error("Firebase Config Parsing Failed:", e);
+        }
+
+        // Firebase Services (MANDATORY initialization with try-catch guard)
+        let app, auth, db;
+        if (firebaseAvailable) {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+            } catch (e) {
+                console.error("Firebase Services Initialization Failed:", e);
+                firebaseAvailable = false;
+            }
+        }
+
+        // State Machine
+        let user = null;
+        let myRole = ''; // 'host' or 'player' or 'solo'
+        let currentPin = '';
+        let currentQuestionIndex = 0;
+        let isMuted = true;
+
+        // Player local dynamic state
+        let myNickname = '';
+        let myTruesCount = 0;
+        let hasAnsweredCurrent = false;
+        let isSoloMode = false; // 是否啟用單機免伺服器模式
+
+        // Firebase collection helpers (Strict Paths Rule 1)
+        const getGamesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'games');
+        const getPlayersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
+
+        const getGameDoc = (pin) => doc(db, 'artifacts', appId, 'public', 'data', 'games', pin);
+        const getPlayerDoc = (pin, uid) => doc(db, 'artifacts', appId, 'public', 'data', 'players', `${pin}_${uid}`);
+
+        // 解鎖按鈕的公用功能
+        function enableSetupButtons() {
+            const bHost = document.getElementById('btn-host-role');
+            const bPlayer = document.getElementById('btn-player-role');
+            if (bHost && bPlayer) {
+                bHost.removeAttribute('disabled');
+                bHost.classList.remove('opacity-50', 'cursor-not-allowed');
+                bPlayer.removeAttribute('disabled');
+                bPlayer.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Auth before initialization (Rule 3)
+        const initAuth = async () => {
+            if (!firebaseAvailable) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Authentication failed: ", error);
+                document.getElementById('connection-status').innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-500"></i> 連線故障`;
+            }
+        };
+
+        // Initialize and listen to Auth
+        if (firebaseAvailable) {
+            onAuthStateChanged(auth, (currentUser) => {
+                if (currentUser) {
+                    user = currentUser;
+                    document.getElementById('connection-status').innerHTML = `<i class="fa-solid fa-cloud text-green-400"></i> 雲端同步已連線`;
+                    document.getElementById('connection-status').className = "flex items-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400 text-xs px-3 py-1 rounded-full";
+                    
+                    // Enable Role buttons
+                    enableSetupButtons();
+
+                    // 核心功能：掃碼免手打自動填寫 PIN 機制
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const pinFromUrl = urlParams.get('pin');
+                    if (pinFromUrl) {
+                        setupRole('player', pinFromUrl);
+                    }
+                }
+            });
+
+            initAuth();
+        } else {
+            // 如果是在本地測試，或是環境中沒有 Firebase Config
+            // 立即切換為「本地單機模式」，並直接解鎖所有控制按鈕，避免網頁卡死！
+            document.getElementById('connection-status').innerHTML = `<i class="fa-solid fa-circle-play text-emerald-400 animate-pulse"></i> 本地單機模式 (免設定連線)`;
+            document.getElementById('connection-status').className = "flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-xs px-3 py-1 rounded-full";
+            
+            enableSetupButtons();
+        }
+
+        // Screen switching helper
+        function showScreen(screenId) {
+            const screens = [
+                'screen-setup', 'screen-host-lobby', 'screen-player-join', 'screen-player-waiting',
+                'screen-host-quiz', 'screen-player-quiz', 'screen-host-feedback', 'screen-player-feedback',
+                'screen-host-final', 'screen-player-final'
+            ];
+            screens.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.add('hidden');
+            });
+            const active = document.getElementById(screenId);
+            if (active) active.classList.remove('hidden');
+        }
+
+        // 動態重建/更新 QR Code 的函式
+        window.regenerateQrCode = function() {
+            const overrideInput = document.getElementById('host-override-url');
+            const qrCanvas = document.getElementById('lobby-qr');
+            if (!qrCanvas || typeof QRious === 'undefined') return;
+
+            let baseUrl = overrideInput ? overrideInput.value.trim() : '';
+            if (!baseUrl) {
+                baseUrl = window.location.origin + window.location.pathname;
+            }
+
+            const joinUrl = baseUrl.includes('?') 
+                ? `${baseUrl}&pin=${currentPin}` 
+                : `${baseUrl}?pin=${currentPin}`;
+
+            new QRious({
+                element: qrCanvas,
+                value: joinUrl,
+                size: 300,
+                background: '#ffffff',
+                foreground: '#1e1b4b',
+                level: 'H'
+            });
+        }
+
+        window.setupRole = async function(role, autoPin = '') {
+            if (!firebaseAvailable && role !== 'solo') {
+                showFloatingBanner("⚠️ 目前處於本地模式，無法啟用雲端聯網。請使用下方的「單機模擬演示模式」！");
+                return;
+            }
+            if (!user && firebaseAvailable) return;
+            myRole = role;
+
+            if (role === 'host') {
+                currentPin = Math.floor(1000 + Math.random() * 9000).toString();
+                document.getElementById('lobby-pin').innerText = currentPin;
+
+                setTimeout(() => {
+                    regenerateQrCode();
+                }, 150);
+
+                await setDoc(getGameDoc(currentPin), {
+                    pin: currentPin,
+                    status: 'lobby',
+                    currentQuestionIndex: 0,
+                    questionActiveTime: Date.now()
+                });
+
+                startHostLobbyListeners();
+                showScreen('screen-host-lobby');
+            } else {
+                showScreen('screen-player-join');
+                if (autoPin) {
+                    const pinInput = document.getElementById('join-pin');
+                    if (pinInput) {
+                        pinInput.value = autoPin;
+                        pinInput.setAttribute('readonly', 'true');
+                        pinInput.classList.add('border-green-500', 'text-green-400');
+                    }
+                    const autoHint = document.getElementById('auto-filled-hint');
+                    if (autoHint) autoHint.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        const nickInput = document.getElementById('join-nickname');
+                        if (nickInput) nickInput.focus();
+                    }, 300);
+                }
+            }
+        }
+
+        // ==================== 學生端極簡化：一鍵產生隨機暱稱 ====================
+        window.playerGenerateRandomNickname = function() {
+            const randomIndex = Math.floor(Math.random() * randomNicknames.length);
+            const nicknameInput = document.getElementById('join-nickname');
+            if (nicknameInput) {
+                nicknameInput.value = randomNicknames[randomIndex];
+            }
+        }
+
+        // ==================== 講師端極簡化：一鍵秒速模擬 150 名學生大數據 ====================
+        window.hostGenerateMockPlayers = async function(num = 150) {
+            if (!user) return;
+            showFloatingBanner(`🤖 正在為課堂配置 ${num} 名模擬大學生資料...`);
+
+            // 150 名學生批次寫入，為求極致速度與防阻雲端超限，我們在 Firestore 內分批模擬
+            for (let i = 0; i < num; i++) {
+                const mockUid = `mock_user_${i}_${Date.now()}`;
+                const mockNickname = randomNicknames[i % randomNicknames.length] + `_${i + 1}`;
+                
+                // 為了使最終常態分佈分佈圖更加逼真，我們為每個模擬學生產生一個「成癮隨機權重」
+                // 這將會模擬出完美的「常態分佈」！
+                const randVal = Math.random();
+                let addictionFactor = 0.5; // 預設平均答「是」的比率為 50%
+                if (randVal < 0.1) addictionFactor = 0.2; // 10% 的人極度定力好
+                else if (randVal < 0.4) addictionFactor = 0.5; // 30% 中度
+                else if (randVal < 0.85) addictionFactor = 0.75; // 45% 重度成癮
+                else addictionFactor = 0.95; // 15% 骨灰級成癮
+
+                let answers = {};
+                for (let q = 0; q < 10; q++) {
+                    answers[q] = Math.random() < addictionFactor;
+                }
+
+                // 寫入本地及雲端
+                const pRef = getPlayerDoc(currentPin, mockUid);
+                await setDoc(pRef, {
+                    gamePin: currentPin,
+                    userId: mockUid,
+                    nickname: mockNickname,
+                    isMock: true,
+                    answers: answers
+                });
+            }
+            showFloatingBanner(`🎉 已成功載入 ${num} 名學員！您可以直接點擊下方按鈕啟航！`);
+        }
+
+        // ==================== 終極備用：單機模擬演示模式 ====================
+        window.startSoloMode = function() {
+            isSoloMode = true;
+            myRole = 'solo';
+            myNickname = "前賢調試 (單機免聯網)";
+            currentQuestionIndex = 0;
+
+            // 填充本地虛擬對手，完全不經過雲端
+            activePlayersList = [];
+            for (let i = 0; i < 150; i++) {
+                const randVal = Math.random();
+                let bias = 0.5;
+                if (randVal < 0.15) bias = 0.15;
+                else if (randVal < 0.5) bias = 0.6;
+                else if (randVal < 0.85) bias = 0.8;
+                else bias = 0.95;
+
+                let answers = {};
+                for (let q = 0; q < 10; q++) {
+                    answers[q] = Math.random() < bias;
+                }
+                activePlayersList.push({
+                    nickname: randomNicknames[i % randomNicknames.length] + `_${i + 1}`,
+                    answers: answers,
+                    isMock: true
+                });
+            }
+
+            startSoloQuizFlow();
+        }
+
+        function startSoloQuizFlow() {
+            const q = questions[currentQuestionIndex];
+            
+            // 展示學生端極簡答卷介面
+            document.getElementById('player-quiz-phase').innerText = `${q.phase} / 問題 ${q.id}`;
+            document.getElementById('player-quiz-question').innerText = q.title;
+            document.getElementById('player-ans-container').classList.remove('hidden');
+            document.getElementById('player-locked-hint').classList.add('hidden');
+            showScreen('screen-player-quiz');
+        }
+
+        // ==================== HOST ENGINE ====================
+        let activePlayersList = [];
+
+        function startHostLobbyListeners() {
+            if (!user || !firebaseAvailable) return;
+            // Realtime listening to registered players (Rule 2: simple collection query, memory filter)
+            const q = query(getPlayersCol());
+            onSnapshot(q, (snapshot) => {
+                if (myRole !== 'host') return;
+                activePlayersList = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.gamePin === currentPin) {
+                        activePlayersList.push(data);
+                    }
+                });
+                
+                // 更新在線人數
+                document.getElementById('lobby-count').innerText = activePlayersList.length;
+                const container = document.getElementById('lobby-players-list');
+                const hint = document.getElementById('lobby-empty-hint');
+                
+                if (activePlayersList.length > 0) {
+                    if (hint) hint.classList.add('hidden');
+                    container.innerHTML = activePlayersList.map(p => `
+                        <span class="px-3.5 py-1.5 bg-indigo-950/80 border border-indigo-700/50 text-white rounded-xl text-xs font-bold shadow shadow-indigo-500/20">
+                            ${p.isMock ? '🤖' : '⛵️'} ${p.nickname}
+                        </span>
+                    `).join('');
+                } else {
+                    if (hint) hint.classList.remove('hidden');
+                    container.innerHTML = '';
+                }
+            }, (error) => console.error("Firestore listener error:", error));
+        }
+
+        window.hostStartGame = async function() {
+            if (!user) return;
+            if (activePlayersList.length === 0) {
+                showFloatingBanner("⚠️ 請先等待學生加入，或點擊「模擬 150 位學生加入」！");
+                return;
+            }
+            
+            // Advance Game state to Q1
+            currentQuestionIndex = 0;
+            await updateDoc(getGameDoc(currentPin), {
+                status: 'question',
+                currentQuestionIndex: 0,
+                questionActiveTime: Date.now()
+            });
+
+            startHostQuizFlow();
+        }
+
+        function startHostQuizFlow() {
+            const q = questions[currentQuestionIndex];
+            
+            // 渲染講師播題資訊
+            document.getElementById('host-quiz-num').innerText = q.id;
+            document.getElementById('host-quiz-phase').innerText = q.phase;
+            document.getElementById('host-quiz-question').innerText = q.title;
+            document.getElementById('host-total-players').innerText = activePlayersList.length;
+            document.getElementById('host-answered-count').innerText = "0";
+
+            // 大圖加載
+            const img = document.getElementById('host-quiz-image');
+            const loader = document.getElementById('host-image-loader');
+            img.style.display = 'block';
+            const existingFallbacks = img.parentElement.querySelectorAll('div:not(#host-image-loader)');
+            existingFallbacks.forEach(el => el.remove());
+            loader.classList.remove('hidden');
+            img.onload = () => loader.classList.add('hidden');
+            img.src = q.image;
+
+            showScreen('screen-host-quiz');
+
+            // 監聽並計算「目前已作答人數」
+            const qRef = query(getPlayersCol());
+            const unsubAnswers = onSnapshot(qRef, (snapshot) => {
+                if (myRole !== 'host') return;
+                let answeredCount = 0;
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.gamePin === currentPin && data.answers && data.answers[currentQuestionIndex] !== undefined) {
+                        answeredCount++;
+                    }
+                });
+                
+                document.getElementById('host-answered-count').innerText = answeredCount;
+
+                // 若 100% 同步填完，自動公佈結果
+                if (answeredCount >= activePlayersList.length && activePlayersList.length > 0) {
+                    unsubAnswers();
+                    hostRevealAnswer();
+                }
+            });
+
+            // 儲存此題結束時的解綁控制
+            window.currentUnsubAnswers = unsubAnswers;
+        }
+
+        window.hostRevealAnswer = async function() {
+            if (!user) return;
+            if (window.currentUnsubAnswers) {
+                window.currentUnsubAnswers();
+            }
+
+            // 更新問卷狀態
+            await updateDoc(getGameDoc(currentPin), {
+                status: 'feedback'
+            });
+
+            // 手動重新獲取最新回答，計算 True / False 的即時現場百分比
+            let trueCount = 0;
+            let totalResponses = 0;
+
+            activePlayersList.forEach(p => {
+                if (p.answers && p.answers[currentQuestionIndex] !== undefined) {
+                    totalResponses++;
+                    if (p.answers[currentQuestionIndex] === true) {
+                        trueCount++;
+                    }
+                }
+            });
+
+            const falseCount = totalResponses - trueCount;
+            const truePct = totalResponses > 0 ? Math.round((trueCount / totalResponses) * 100) : 0;
+            const falsePct = totalResponses > 0 ? Math.round((falseCount / totalResponses) * 100) : 0;
+
+            const q = questions[currentQuestionIndex];
+            document.getElementById('host-feedback-q-title').innerText = q.title;
+            document.getElementById('host-feedback-desc').innerText = q.desc;
+
+            document.getElementById('host-stat-true-percent').innerText = `${truePct}% (${trueCount} 人)`;
+            document.getElementById('host-stat-true-bar').style.width = `${truePct}%`;
+            document.getElementById('host-stat-false-percent').innerText = `${falsePct}% (${falseCount} 人)`;
+            document.getElementById('host-stat-false-bar').style.width = `${falsePct}%`;
+
+            const nextBtn = document.getElementById('host-feedback-next-btn');
+            if (currentQuestionIndex >= 9) {
+                nextBtn.innerHTML = `公佈現場終極成癮直方圖 <i class="fa-solid fa-chart-simple text-yellow-400"></i>`;
+            } else {
+                nextBtn.innerHTML = `切換至下一個問題 <i class="fa-solid fa-arrow-right"></i>`;
+            }
+
+            showScreen('screen-host-feedback');
+        }
+
+        window.hostNextQuestion = async function() {
+            if (!user) return;
+            if (currentQuestionIndex >= 9) {
+                // 發布結束狀態
+                await updateDoc(getGameDoc(currentPin), {
+                    status: 'ended'
+                });
+                showHostFinalScreen();
+            } else {
+                // 進下一題
+                currentQuestionIndex++;
+                await updateDoc(getGameDoc(currentPin), {
+                    status: 'question',
+                    currentQuestionIndex: currentQuestionIndex,
+                    questionActiveTime: Date.now()
+                });
+                startHostQuizFlow();
+            }
+        }
+
+        // ==================== 150 人常態分佈直方圖渲染核心 ====================
+        function showHostFinalScreen() {
+            document.getElementById('host-final-total-count').innerText = activePlayersList.length;
+
+            // 1. 初始化統計桶 (0題至10題)
+            let buckets = { 0:0, 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0, 10:0 };
+            let totalTrueSum = 0;
+
+            // 2. 統計每位學員的 True 總數
+            activePlayersList.forEach(p => {
+                let userTrueCount = 0;
+                if (p.answers) {
+                    for (let q = 0; q < 10; q++) {
+                        if (p.answers[q] === true) {
+                            userTrueCount++;
+                        }
+                    }
+                }
+                buckets[userTrueCount] = (buckets[userTrueCount] || 0) + 1;
+                totalTrueSum += userTrueCount;
+            });
+
+            // 3. 計算平均值
+            const avgTrue = activePlayersList.length > 0 
+                ? (totalTrueSum / activePlayersList.length).toFixed(1)
+                : 0;
+            const avgPct = Math.round((avgTrue / 10) * 100);
+            document.getElementById('host-final-avg-true').innerText = `${avgTrue} 題 (${avgPct}%)`;
+
+            // 4. 動態繪製直方圖
+            const container = document.getElementById('host-final-distribution');
+            container.innerHTML = '';
+
+            const maxBucketValue = Math.max(...Object.values(buckets), 1);
+
+            for (let score = 10; score >= 0; score--) {
+                const count = buckets[score] || 0;
+                const percentageOfMax = Math.round((count / maxBucketValue) * 100);
+                const percentageOfTotal = activePlayersList.length > 0
+                    ? Math.round((count / activePlayersList.length) * 100)
+                    : 0;
+
+                // 設定高危險成癮區與普通區的顏色區分
+                let barColorClass = "bg-gradient-to-r from-blue-500 to-indigo-500";
+                if (score >= 8) barColorClass = "bg-gradient-to-r from-pink-500 to-red-600";
+                else if (score >= 5) barColorClass = "bg-gradient-to-r from-yellow-400 to-amber-500";
+
+                const row = document.createElement('div');
+                row.className = "flex items-center gap-3 text-xs sm:text-sm";
+                row.innerHTML = `
+                    <div class="w-20 text-right font-black ${score >= 8 ? 'text-red-400' : 'text-gray-300'}">${score} 個是 (True)</div>
+                    <div class="flex-grow bg-white/5 h-6 rounded-lg overflow-hidden flex items-center px-1">
+                        <div class="h-4 rounded-md ${barColorClass} transition-all duration-700" style="width: ${percentageOfMax}%"></div>
+                    </div>
+                    <div class="w-20 font-extrabold text-left text-yellow-400">
+                        ${count} 人 <span class="text-gray-400 font-normal text-[10px]">(${percentageOfTotal}%)</span>
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+
+            showScreen('screen-host-final');
+        }
+
+
+        // ==================== PLAYER ENGINE ====================
+        window.playerJoinLobby = async function() {
+            if (!user) return;
+            const pinVal = document.getElementById('join-pin').value.trim();
+            const nickVal = document.getElementById('join-nickname').value.trim();
+
+            if (!pinVal || !nickVal) {
+                showFloatingBanner("⚠️ 請填寫完整的 PIN 碼與暱稱！");
+                return;
+            }
+
+            document.getElementById('connection-status').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> 正在登船...`;
+            
+            const gameRef = getGameDoc(pinVal);
+            const gameSnap = await getDoc(gameRef);
+
+            if (!gameSnap.exists()) {
+                showFloatingBanner("❌ PIN 碼錯誤，找不到該課堂！");
+                document.getElementById('connection-status').innerHTML = `<i class="fa-solid fa-cloud text-green-400"></i> 雲端同步已連線`;
+                return;
+            }
+
+            currentPin = pinVal;
+            myNickname = nickVal;
+            myTruesCount = 0;
+
+            document.getElementById('wait-my-name').innerText = myNickname;
+
+            // 註冊個人狀態 (Rule 1 / Rule 3)
+            const pRef = getPlayerDoc(currentPin, user.uid);
+            await setDoc(pRef, {
+                gamePin: currentPin,
+                userId: user.uid,
+                nickname: myNickname,
+                answers: {}
+            });
+
+            // 實時接收講師的進度廣播
+            if (playerUnsubGame) playerUnsubGame();
+            playerUnsubGame = onSnapshot(gameRef, (docSnapshot) => {
+                if (myRole !== 'player') return;
+                if (!docSnapshot.exists()) return;
+                const state = docSnapshot.data();
+                handleGameUpdateFromHost(state);
+            });
+
+            showScreen('screen-player-waiting');
+        }
+
+        function handleGameUpdateFromHost(stateData) {
+            const currentStatus = stateData.status;
+            currentQuestionIndex = stateData.currentQuestionIndex;
+
+            if (currentStatus === 'lobby') {
+                showScreen('screen-player-waiting');
+            } 
+            else if (currentStatus === 'question') {
+                hasAnsweredCurrent = false;
+                
+                const q = questions[currentQuestionIndex];
+                document.getElementById('player-quiz-phase').innerText = `${q.phase} / 問題 ${q.id}`;
+                document.getElementById('player-quiz-question').innerText = q.title;
+                document.getElementById('player-ans-container').classList.remove('hidden');
+                document.getElementById('player-locked-hint').classList.add('hidden');
+
+                showScreen('screen-player-quiz');
+            } 
+            else if (currentStatus === 'feedback') {
+                showPlayerFeedbackScreen();
+            } 
+            else if (currentStatus === 'ended') {
+                showPlayerFinalScreen();
+            }
+        }
+
+        window.playerSubmitAnswer = async function(choseTrue) {
+            hasAnsweredCurrent = true;
+
+            document.getElementById('player-ans-container').classList.add('hidden');
+            document.getElementById('player-locked-hint').classList.remove('hidden');
+
+            if (choseTrue) {
+                myTruesCount++;
+            }
+
+            if (isSoloMode) {
+                // 一秒後模擬講師切換本題答案
+                setTimeout(() => {
+                    showPlayerFeedbackScreenSolo(choseTrue);
+                }, 800);
+            } else {
+                // 實時雲端模式：將當前問題的回答更新至此 Player 的 answers 映射中 (Rule 1)
+                const pRef = getPlayerDoc(currentPin, user.uid);
+                await updateDoc(pRef, {
+                    [`answers.${currentQuestionIndex}`]: choseTrue
+                });
+            }
+        }
+
+        // 單機版特製推進
+        function showPlayerFeedbackScreenSolo(choseTrue) {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('player-feedback-explanation').innerText = q.desc;
+
+            const badge = document.getElementById('player-feedback-badge');
+            const title = document.getElementById('player-feedback-title');
+
+            if (choseTrue) {
+                badge.innerText = "❤️";
+                badge.className = "inline-block p-4 rounded-full text-5xl bg-red-500/10";
+                title.innerText = "您誠實地答了「是」！";
+            } else {
+                badge.innerText = "🛡️";
+                badge.className = "inline-block p-4 rounded-full text-5xl bg-blue-500/10";
+                title.innerText = "您選擇了「否」！";
+            }
+
+            showScreen('screen-player-feedback');
+
+            // 單機彩排演示：3 秒後自動切入下一題或終極報告
+            setTimeout(() => {
+                if (currentQuestionIndex >= 9) {
+                    showPlayerFinalScreen();
+                } else {
+                    currentQuestionIndex++;
+                    startSoloQuizFlow();
+                }
+            }, 3000);
+        }
+
+        async function showPlayerFeedbackScreen() {
+            if (!user) return;
+            const pRef = getPlayerDoc(currentPin, user.uid);
+            const pSnap = await getDoc(pRef);
+            
+            let choseTrue = false;
+            if (pSnap.exists() && pSnap.data().answers) {
+                choseTrue = pSnap.data().answers[currentQuestionIndex] === true;
+            }
+
+            const q = questions[currentQuestionIndex];
+            document.getElementById('player-feedback-explanation').innerText = q.desc;
+
+            const badge = document.getElementById('player-feedback-badge');
+            const title = document.getElementById('player-feedback-title');
+
+            if (choseTrue) {
+                badge.innerText = "❤️";
+                badge.className = "inline-block p-4 rounded-full text-5xl bg-red-500/10";
+                title.innerText = "您誠實地答了「是」！";
+            } else {
+                badge.innerText = "🛡️";
+                badge.className = "inline-block p-4 rounded-full text-5xl bg-blue-500/10";
+                title.innerText = "您選擇了「否」！";
+            }
+
+            showScreen('screen-player-feedback');
+        }
+
+        function showPlayerFinalScreen() {
+            document.getElementById('player-final-ratio').innerText = `${myTruesCount}/10`;
+
+            let diagTitle = "";
+            let diagDesc = "";
+
+            if (myTruesCount <= 2) {
+                diagTitle = "🕊️ 數位清流神仙";
+                diagDesc = "你幾乎沒有任何社群微成癮狀況！你擁有神仙級別的專注力，懂得與科技保持最健康的距離！";
+            } else if (myTruesCount <= 5) {
+                diagTitle = "🛶 輕度滑手機學徒";
+                diagDesc = "日常中雖然偶爾會有「盲摸手機」的自動習慣，但你大部分時間還能把理智奪回。繼續維持喔！";
+            } else if (myTruesCount <= 8) {
+                diagTitle = "🚨 重度社群焦慮副船長";
+                diagDesc = "警報響起！你已經深受社群比較與容貌焦慮干擾，情緒很容易隨著影音碎片化波動。請看大螢幕的分佈！";
+            } else {
+                diagTitle = "🏴‍☠️ 焦慮沉沒船終身榮譽船長";
+                diagDesc = "您的靈魂已經完全賣給演算法了！手指的肌肉記憶無處不在，睡醒、睡前、甚至寫報告都被迫拖延。請立刻開啟數位排毒救贖！";
+            }
+
+            document.getElementById('player-final-title').innerText = diagTitle;
+            document.getElementById('player-final-desc').innerText = diagDesc;
+
+            // 如果是單機演示，直接渲染出 150 人的常態直方圖
+            if (isSoloMode) {
+                showHostFinalScreen();
+            } else {
+                showScreen('screen-player-final');
+            }
+        }
+
+        window.shareResult = function() {
+            const text = `📱 【焦慮沉沒船 - 大學生問卷診斷】\n暱稱：${myNickname}\n成癮指標：${myTruesCount}/10\n診斷頭銜：${document.getElementById('player-final-title').innerText}\n現場 150+ 人直方圖火熱統計中，你也來掃碼吧！`;
+            
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showFloatingBanner("🎉 診斷報告已複製，快分享給同學們吧！");
+        }
+
+        // Non-alert UI Banner
+        function showFloatingBanner(message) {
+            const banner = document.createElement('div');
+            banner.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-indigo-900 border border-indigo-500 text-white font-bold px-6 py-3.5 rounded-2xl shadow-2xl z-50 text-xs sm:text-sm text-center flex items-center gap-2 max-w-[90vw] animate-bounce";
+            banner.innerHTML = `<i class="fa-solid fa-circle-info text-pink-400 text-base"></i> ${message}`;
+            document.body.appendChild(banner);
+            setTimeout(() => {
+                banner.classList.add('transition-all', 'duration-500', 'opacity-0', 'translate-y-4');
+                setTimeout(() => banner.remove(), 500);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
